@@ -1,0 +1,41 @@
+# Dependencies & package managers
+node_modules/
+.pnpm-store/
+
+# Frontend build outputs
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+**/*.rs.bk
+
+# Secrets & environment files (API keys must live in Windows Credential Manager)
+.env
+.env.*
+*.pem
+*.key
+
+# Local databases & personal data (must stay outside the repository)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+My-Vocabulary.md
+
+# Logs & OS clutter
+*.log
+npm-debug.log*
+pnpm-debug.log*
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# IDE files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/

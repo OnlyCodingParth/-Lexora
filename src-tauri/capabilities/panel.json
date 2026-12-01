@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "panel-capability",
+  "description": "Least-privilege permissions for Lexora floating overlay panel",
+  "windows": ["panel"],
+  "permissions": [
+    "core:default"
+  ]
+}
