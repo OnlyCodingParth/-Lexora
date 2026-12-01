@@ -1,6 +1,10 @@
 use crate::gemini::models::DEFAULT_GEMINI_MODEL;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use zeroize::Zeroizing;
+
+use crate::crypto::KEY_LENGTH;
 
 /// Active mode displayed inside the floating panel window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,6 +52,31 @@ pub struct MainStateSnapshot {
     pub tab: MainTab,
 }
 
+pub struct SessionKeys {
+    pub vault_key: Zeroizing<[u8; KEY_LENGTH]>,
+    pub secret_key: Zeroizing<[u8; KEY_LENGTH]>,
+}
+
+pub struct SessionState {
+    pub unlocked: bool,
+    pub secret_authorized_until: Option<Instant>,
+    pub last_activity: Instant,
+    pub timeout_seconds: u64,
+    pub keys: Option<SessionKeys>,
+}
+
+impl Default for SessionState {
+    fn default() -> Self {
+        Self {
+            unlocked: false,
+            secret_authorized_until: None,
+            last_activity: Instant::now(),
+            timeout_seconds: 90,
+            keys: None,
+        }
+    }
+}
+
 /// Shared application state managed by Tauri.
 pub struct AppState {
     pub panel_mode: Mutex<PanelMode>,
@@ -56,6 +85,7 @@ pub struct AppState {
     pub active_voice_mode: Mutex<Option<PanelMode>>,
     pub shortcut_statuses: Mutex<Vec<ShortcutRegistrationStatus>>,
     pub selected_model: Mutex<String>,
+    pub session: Mutex<SessionState>,
 }
 
 impl Default for AppState {
@@ -67,6 +97,26 @@ impl Default for AppState {
             active_voice_mode: Mutex::new(None),
             shortcut_statuses: Mutex::new(Vec::new()),
             selected_model: Mutex::new(DEFAULT_GEMINI_MODEL.to_string()),
+            session: Mutex::new(SessionState::default()),
         }
     }
+}
+
+pub fn session_snapshot(state: &AppState) -> (bool, bool, u64) {
+    let Ok(mut guard) = state.session.lock() else {
+        return (false, false, 90);
+    };
+    let now = Instant::now();
+    let secret_authorized = guard
+        .secret_authorized_until
+        .map(|until| until > now)
+        .unwrap_or(false);
+    if guard.unlocked && now.duration_since(guard.last_activity)
+        > Duration::from_secs(guard.timeout_seconds)
+    {
+        guard.unlocked = false;
+        guard.secret_authorized_until = None;
+        guard.keys = None;
+    }
+    (guard.unlocked, secret_authorized, guard.timeout_seconds)
 }

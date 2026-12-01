@@ -48,6 +48,21 @@ pub enum AppError {
 
     #[error("Failed to write to clipboard: {0}")]
     Clipboard(String),
+
+    #[error("Lexora storage is unavailable: {0}")]
+    StorageUnavailable(String),
+
+    #[error("Authentication failed. Protected information remains locked.")]
+    AuthenticationFailed,
+
+    #[error("Authentication metadata error: {0}")]
+    Authentication(String),
+
+    #[error("Cryptographic operation failed: {0}")]
+    Crypto(String),
+
+    #[error("Lexora is locked. Authenticate before accessing protected information.")]
+    Locked,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -78,6 +93,11 @@ impl serde::Serialize for AppError {
             AppError::GeminiNetwork(_) => "GEMINI_NETWORK_ERROR",
             AppError::GeminiInvalidResponse(_) => "GEMINI_INVALID_RESPONSE",
             AppError::Clipboard(_) => "CLIPBOARD_ERROR",
+            AppError::StorageUnavailable(_) => "STORAGE_UNAVAILABLE",
+            AppError::AuthenticationFailed => "AUTHENTICATION_FAILED",
+            AppError::Authentication(_) => "AUTHENTICATION_ERROR",
+            AppError::Crypto(_) => "CRYPTO_ERROR",
+            AppError::Locked => "LOCKED",
         };
         SerializedError {
             code,

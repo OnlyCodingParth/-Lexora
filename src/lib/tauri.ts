@@ -16,10 +16,12 @@ import type {
   PanelStateSnapshot,
   ShortcutRegistrationStatus,
   WordLookupResult,
+  SecurityStatus,
 } from "../types/ipc";
 
 const EVENT_PANEL_STATE = "lexora://panel-state";
 const EVENT_MAIN_TAB = "lexora://main-tab";
+const EVENT_SECURITY_LOCKED = "lexora://security-locked";
 
 export function parseIpcError(err: unknown): IpcError {
   if (
@@ -132,6 +134,46 @@ export async function copyToClipboard(text: string): Promise<void> {
 
 export async function quitApp(): Promise<void> {
   return invoke<void>("quit_app");
+}
+
+export async function getSecurityStatus(): Promise<SecurityStatus> {
+  return invoke<SecurityStatus>("get_security_status");
+}
+
+export async function setupMasterPassword(password: string, confirmation: string): Promise<void> {
+  return invoke<void>("setup_master_password", { password, confirmation });
+}
+
+export async function unlockLexora(password: string): Promise<void> {
+  return invoke<void>("unlock_lexora", { password });
+}
+
+export async function changeMasterPassword(
+  currentPassword: string,
+  newPassword: string,
+  confirmation: string,
+): Promise<void> {
+  return invoke<void>("change_master_password", {
+    currentPassword,
+    newPassword,
+    confirmation,
+  });
+}
+
+export async function lockLexora(): Promise<void> {
+  return invoke<void>("lock_lexora");
+}
+
+export async function setInactivityTimeout(timeoutSeconds: number): Promise<number> {
+  return invoke<number>("set_inactivity_timeout", { timeoutSeconds });
+}
+
+export async function recordUserActivity(): Promise<void> {
+  return invoke<void>("record_user_activity");
+}
+
+export async function onSecurityLocked(handler: () => void): Promise<UnlistenFn> {
+  return listen(EVENT_SECURITY_LOCKED, handler);
 }
 
 export async function onPanelState(

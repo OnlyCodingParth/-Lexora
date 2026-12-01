@@ -27,6 +27,7 @@ import type {
   ThemePreference,
 } from "../../types/ipc";
 import { GeminiSettingsSection } from "../settings/GeminiSettingsSection";
+import { SecuritySettingsSection } from "../security/SecuritySettingsSection";
 
 const NAV_ITEMS: ReadonlyArray<{
   id: MainTab;
@@ -360,6 +361,7 @@ export function MainWindow() {
 
             {/* Gemini API Key & Free-Tier Model Configuration */}
             <GeminiSettingsSection />
+            <SecuritySettingsSection />
           </section>
         )}
       </main>

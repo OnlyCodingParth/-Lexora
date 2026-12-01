@@ -2,7 +2,10 @@ mod app;
 mod commands;
 mod error;
 mod gemini;
+mod crypto;
+mod platform;
 mod security;
+mod storage;
 mod state;
 
 use app::shortcuts::{register_shortcuts, shutdown_shortcuts};
@@ -12,7 +15,7 @@ use app::windows::{
     PANEL_WINDOW_LABEL,
 };
 use state::AppState;
-use tauri::{Manager, RunEvent, WindowEvent};
+use tauri::{Emitter, Manager, RunEvent, WindowEvent};
 
 pub fn run() {
     let app = tauri::Builder::default()
@@ -43,6 +46,14 @@ pub fn run() {
             commands::lookup_word,
             commands::copy_to_clipboard,
             commands::quit_app,
+            commands::get_security_status,
+            commands::setup_master_password,
+            commands::unlock_lexora,
+            commands::change_master_password,
+            commands::lock_lexora,
+            commands::authorize_secret_access,
+            commands::set_inactivity_timeout,
+            commands::record_user_activity,
         ])
         .setup(|app| {
             if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
@@ -51,6 +62,21 @@ pub fn run() {
 
             setup_tray(app.handle())?;
             register_shortcuts(app.handle());
+            let app_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
+                loop {
+                    interval.tick().await;
+                    let state = app_handle.state::<AppState>();
+                    let locked = crate::platform::workstation_is_locked();
+                    if locked {
+                        let _ = crate::security::auth::lock(&state);
+                    }
+                    if locked || crate::security::auth::lock_if_inactive(&state).unwrap_or(false) {
+                        let _ = app_handle.emit("lexora://security-locked", ());
+                    }
+                }
+            });
             Ok(())
         })
         .on_window_event(|window, event| {

@@ -28,6 +28,16 @@ export interface IpcError {
   message: string;
 }
 
+export interface SecurityStatus {
+  storageAvailable: boolean;
+  storageRoot: string;
+  configured: boolean;
+  unlocked: boolean;
+  secretAuthorized: boolean;
+  timeoutSeconds: number;
+  message: string | null;
+}
+
 export interface ApiKeyStatus {
   configured: boolean;
   maskedPreview: string | null;

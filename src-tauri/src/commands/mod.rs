@@ -10,12 +10,73 @@ use crate::security::keyring::{
     delete_api_key as keyring_delete_api_key, get_api_key_status as keyring_get_api_key_status,
     read_api_key, save_api_key as keyring_save_api_key, validate_api_key_input, ApiKeyStatus,
 };
+use crate::security::auth::{
+    authorize_secret, change_password, lock, record_activity, security_status,
+    set_timeout, setup_master_password, unlock,
+};
 use crate::state::{
     AppState, MainStateSnapshot, MainTab, PanelMode, PanelStateSnapshot,
     ShortcutRegistrationStatus,
 };
 use tauri::{AppHandle, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
+
+#[tauri::command]
+pub fn get_security_status(
+    state: State<'_, AppState>,
+) -> crate::security::auth::SecurityStatus {
+    security_status(&state)
+}
+
+#[tauri::command]
+pub fn setup_master_password(
+    state: State<'_, AppState>,
+    password: String,
+    confirmation: String,
+) -> Result<(), AppError> {
+    setup_master_password(&state, &password, &confirmation)
+}
+
+#[tauri::command]
+pub fn unlock_lexora(state: State<'_, AppState>, password: String) -> Result<(), AppError> {
+    unlock(&state, &password)
+}
+
+#[tauri::command]
+pub fn change_master_password(
+    state: State<'_, AppState>,
+    current_password: String,
+    new_password: String,
+    confirmation: String,
+) -> Result<(), AppError> {
+    change_password(&state, &current_password, &new_password, &confirmation)
+}
+
+#[tauri::command]
+pub fn lock_lexora(state: State<'_, AppState>) -> Result<(), AppError> {
+    lock(&state)
+}
+
+#[tauri::command]
+pub fn authorize_secret_access(
+    state: State<'_, AppState>,
+    password: String,
+) -> Result<(), AppError> {
+    authorize_secret(&state, &password)
+}
+
+#[tauri::command]
+pub fn set_inactivity_timeout(
+    state: State<'_, AppState>,
+    timeout_seconds: u64,
+) -> Result<u64, AppError> {
+    set_timeout(&state, timeout_seconds)
+}
+
+#[tauri::command]
+pub fn record_user_activity(state: State<'_, AppState>) -> Result<(), AppError> {
+    record_activity(&state)
+}
 
 #[tauri::command]
 pub fn get_panel_state(state: State<'_, AppState>) -> Result<PanelStateSnapshot, AppError> {
